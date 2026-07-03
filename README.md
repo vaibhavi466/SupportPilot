@@ -14,6 +14,9 @@ The system automatically classifies incoming customer queries, routes them to sp
 ### System Architecture Diagram
 ![System Architecture Diagram](assets/architecture_diagram.png)
 
+### Demo Script
+A spoken presentation narration script is available in [DEMO_SCRIPT.txt](DEMO_SCRIPT.txt).
+
 ---
 
 ## 🏗️ System Architecture
