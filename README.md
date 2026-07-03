@@ -6,6 +6,16 @@ The system automatically classifies incoming customer queries, routes them to sp
 
 ---
 
+## Assets
+
+### Project Banner
+![Support Triage Banner](assets/cover_banner.png)
+
+### System Architecture Diagram
+![System Architecture Diagram](assets/architecture_diagram.png)
+
+---
+
 ## 🏗️ System Architecture
 
 The workflow executes a structured graph built using ADK 2.0:
