@@ -1,21 +1,21 @@
-import re
-import os
+import datetime
 import json
 import logging
-import datetime
-from typing import Any, Literal
-from pydantic import BaseModel, Field
+import os
+import re
+from typing import Any
 
+from google.adk import Context
 from google.adk.agents import LlmAgent
 from google.adk.apps import App
+from google.adk.events import RequestInput
 from google.adk.models import Gemini
 from google.adk.tools import AgentTool
-from google.adk.tools.mcp_tool import StdioConnectionParams, McpToolset
-from mcp import StdioServerParameters
-from google.adk.workflow import Workflow, START, node
-from google.adk.events import RequestInput
-from google.adk import Context
+from google.adk.tools.mcp_tool import McpToolset, StdioConnectionParams
+from google.adk.workflow import START, Workflow, node
 from google.genai import types
+from mcp import StdioServerParameters
+from pydantic import BaseModel, Field
 
 from app.config import config
 
@@ -71,6 +71,7 @@ technical_agent = LlmAgent(
 # Orchestrator Tools & Agent
 # -----------------------------------------------------------------------------
 
+
 def escalate_to_human(reason: str, ctx: Context) -> str:
     """Escalates the ticket to a human support agent for manual review.
 
@@ -80,6 +81,7 @@ def escalate_to_human(reason: str, ctx: Context) -> str:
     ctx.state["needs_escalation"] = True
     ctx.state["escalation_reason"] = reason
     return f"Ticket successfully flagged for human review. Reason: {reason}"
+
 
 orchestrator_agent = LlmAgent(
     name="orchestrator_agent",
@@ -112,6 +114,7 @@ EMAIL_REGEX = re.compile(r"[\w\.-]+@[\w\.-]+\.\w+")
 PHONE_REGEX = re.compile(r"\b\d{3}[-.]?\d{3}[-.]?\d{4}\b")
 CARD_REGEX = re.compile(r"\b(?:\d[ -]*?){13,16}\b")
 
+
 @node
 def security_checkpoint(ctx: Context, node_input: Any):
     """Scrubs PII and checks for prompt injections or spam before routing the request."""
@@ -138,16 +141,15 @@ def security_checkpoint(ctx: Context, node_input: Any):
 
     # 2. Prompt Injection Detection
     injection_detected = False
-    injection_keywords = ["ignore instructions", "ignore previous", "system prompt", "jailbreak", "override instructions"]
     if config.injection_detection_enabled:
         lower_query = query.lower()
-        for kw in injection_keywords:
+        for kw in config.injection_keywords:
             if kw in lower_query:
                 injection_detected = True
                 break
 
     # 3. Domain-specific rule: Content length check
-    spam_detected = len(query) > 2000
+    spam_detected = len(query) > config.max_query_length
 
     # 4. Routing and Auditing
     severity = "INFO"
@@ -160,7 +162,7 @@ def security_checkpoint(ctx: Context, node_input: Any):
         route = "SECURITY_EVENT"
     elif spam_detected:
         severity = "WARNING"
-        reason = "Payload exceeds maximum allowed length of 2000 characters."
+        reason = f"Payload exceeds maximum allowed length of {config.max_query_length} characters."
         route = "SECURITY_EVENT"
 
     audit_log = {
@@ -169,7 +171,7 @@ def security_checkpoint(ctx: Context, node_input: Any):
         "severity": severity,
         "pii_redacted": pii_found,
         "route": route,
-        "reason": reason
+        "reason": reason,
     }
 
     if severity in ("WARNING", "CRITICAL"):
@@ -192,18 +194,19 @@ def rejection_node(ctx: Context):
     """Outputs a standard rejection message for security check failures."""
     status = ctx.state.get("security_scan_status", "SECURITY_EVENT")
     if status == "SECURITY_EVENT":
-        message = "Access denied: The request failed our input security validation checks."
+        message = (
+            "Access denied: The request failed our input security validation checks."
+        )
     else:
         message = "Request rejected due to a security policy violation."
 
-    return {
-        "status": "rejected",
-        "response": message
-    }
+    return {"status": "rejected", "response": message}
 
 
 class HumanResolution(BaseModel):
-    resolution: str = Field(description="The manual resolution or response to the customer support ticket.")
+    resolution: str = Field(
+        description="The manual resolution or response to the customer support ticket."
+    )
 
 
 @node(rerun_on_resume=True)
@@ -225,13 +228,13 @@ async def orchestrator_node(ctx: Context):
             "timestamp": datetime.datetime.now(datetime.UTC).isoformat(),
             "event": "human_resolution_applied",
             "severity": "INFO",
-            "resolution": resolution
+            "resolution": resolution,
         }
         logger.info(json.dumps(audit_log))
 
         return {
             "status": "resolved_by_human",
-            "response": f"Ticket resolved by human support agent:\n{resolution}"
+            "response": f"Ticket resolved by human support agent:\n{resolution}",
         }
 
     # 2. Get the clean query from state
@@ -244,10 +247,16 @@ async def orchestrator_node(ctx: Context):
 
     # Extract the last model text response from session events if response is None
     if response is None:
-        logger.info("orchestrator_agent returned None response, searching session events.")
+        logger.info(
+            "orchestrator_agent returned None response, searching session events."
+        )
         for ev in reversed(ctx.session.events):
             if ev.content and ev.content.parts:
-                text = "".join(p.text for p in ev.content.parts if p.text is not None and not p.thought)
+                text = "".join(
+                    p.text
+                    for p in ev.content.parts
+                    if p.text is not None and not p.thought
+                )
                 if text.strip():
                     response = text
                     logger.info(f"Recovered response from event: {response}")
@@ -262,7 +271,7 @@ async def orchestrator_node(ctx: Context):
             "timestamp": datetime.datetime.now(datetime.UTC).isoformat(),
             "event": "escalated_to_human",
             "severity": "WARNING",
-            "reason": reason
+            "reason": reason,
         }
         logger.warning(json.dumps(audit_log))
 
@@ -271,14 +280,12 @@ async def orchestrator_node(ctx: Context):
             interrupt_id="human_approval",
             message=f"Ticket escalated: {reason}. Please provide resolution text.",
             response_schema=HumanResolution,
-            payload={"customer_query": query, "escalation_reason": reason}
+            payload={"customer_query": query, "escalation_reason": reason},
         )
 
     # Otherwise, return the auto-resolution
-    return {
-        "status": "auto_resolved",
-        "response": response
-    }
+    return {"status": "auto_resolved", "response": response}
+
 
 # -----------------------------------------------------------------------------
 # Workflow Definition
@@ -288,11 +295,11 @@ workflow = Workflow(
     name="supportpilot_workflow",
     edges=[
         (START, security_checkpoint),
-        (security_checkpoint, {
-            "CLEAN": orchestrator_node,
-            "SECURITY_EVENT": rejection_node
-        })
-    ]
+        (
+            security_checkpoint,
+            {"CLEAN": orchestrator_node, "SECURITY_EVENT": rejection_node},
+        ),
+    ],
 )
 
 # -----------------------------------------------------------------------------

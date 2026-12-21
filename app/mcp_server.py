@@ -1,4 +1,3 @@
-import sys
 from mcp.server.fastmcp import FastMCP
 
 # Initialize FastMCP Server
@@ -11,15 +10,15 @@ MOCK_USERS = {
         "subscription": "Enterprise Gold",
         "payment_status": "Paid",
         "last_payment_date": "2026-06-15",
-        "amount": 199.99
+        "amount": 199.99,
     },
     "user456": {
         "email": "user456@example.com",
         "subscription": "Free Tier",
         "payment_status": "Overdue",
         "last_payment_date": "2026-05-01",
-        "amount": 0.00
-    }
+        "amount": 0.00,
+    },
 }
 
 MOCK_POLICIES = {
@@ -35,15 +34,16 @@ MOCK_POLICIES = {
     "warranty": (
         "Warranty Policy: Software licenses carry a standard 90-day warranty. "
         "Hardware devices (e.g., IoT gateways) have a 1-year limited warranty covering manufacturing defects."
-    )
+    ),
 }
 
 MOCK_SYSTEM_STATUS = {
     "api_gateway": "Healthy (99.99% uptime)",
     "database": "Healthy (average latency 14ms)",
     "billing_service": "Healthy (active, no delays)",
-    "auth_service": "Degraded (high load, latency 320ms)"
+    "auth_service": "Degraded (high load, latency 320ms)",
 }
+
 
 @mcp.tool()
 def check_billing_status(customer_id: str) -> str:
@@ -64,6 +64,7 @@ def check_billing_status(customer_id: str) -> str:
         f"- Amount: ${user['amount']}"
     )
 
+
 @mcp.tool()
 def lookup_policy(topic: str) -> str:
     """Retrieves official corporate policy information regarding refunds, cancellations, or warranties.
@@ -74,7 +75,10 @@ def lookup_policy(topic: str) -> str:
     cleaned_topic = topic.lower().strip()
     if cleaned_topic in MOCK_POLICIES:
         return MOCK_POLICIES[cleaned_topic]
-    return f"No policy found for '{topic}'. Try 'refund', 'cancellation', or 'warranty'."
+    return (
+        f"No policy found for '{topic}'. Try 'refund', 'cancellation', or 'warranty'."
+    )
+
 
 @mcp.tool()
 def retrieve_system_status() -> str:
@@ -83,6 +87,7 @@ def retrieve_system_status() -> str:
     for service, status in MOCK_SYSTEM_STATUS.items():
         status_lines.append(f"- {service}: {status}")
     return "Core Technical Systems Status:\n" + "\n".join(status_lines)
+
 
 if __name__ == "__main__":
     mcp.run(transport="stdio")
