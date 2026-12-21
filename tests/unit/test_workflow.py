@@ -9,9 +9,9 @@ from app.agent import app
 from app.config import config
 
 
-async def _run(text: str):
+async def _run(text: str, state: dict | None = None):
     service = InMemorySessionService()
-    session = await service.create_session(app_name=app.name, user_id="u1")
+    session = await service.create_session(app_name=app.name, user_id="u1", state=state)
     runner = Runner(app=app, session_service=service)
     message = types.Content(role="user", parts=[types.Part.from_text(text=text)])
 
@@ -45,3 +45,15 @@ async def test_oversized_request_is_rejected_and_pii_not_stored():
     assert outputs[-1]["status"] == "rejected"
     assert "jane@example.com" not in state["query"]
     assert "[REDACTED_EMAIL]" in state["query"]
+
+
+@pytest.mark.asyncio
+async def test_session_gets_demo_customer_by_default():
+    _, state = await _run("jailbreak")
+    assert state["customer_id"] == config.demo_customer_id
+
+
+@pytest.mark.asyncio
+async def test_existing_session_customer_is_kept():
+    _, state = await _run("jailbreak", state={"customer_id": "user456"})
+    assert state["customer_id"] == "user456"

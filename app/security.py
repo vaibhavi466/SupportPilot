@@ -3,14 +3,19 @@
 Kept free of ADK imports so it can be unit tested on its own.
 """
 
+import json
+import logging
 import re
 from dataclasses import dataclass
+from typing import Any
 
 from app.config import config
 
 EMAIL_REGEX = re.compile(r"[\w\.-]+@[\w\.-]+\.\w+")
 PHONE_REGEX = re.compile(r"\b\d{3}[-.]?\d{3}[-.]?\d{4}\b")
 CARD_REGEX = re.compile(r"\b(?:\d[ -]*?){13,16}\b")
+
+logger = logging.getLogger("supportpilot")
 
 CLEAN = "CLEAN"
 SECURITY_EVENT = "SECURITY_EVENT"
@@ -77,3 +82,39 @@ def scan(query: str) -> ScanResult:
             pii_found,
         )
     return ScanResult(CLEAN, "INFO", "Input approved.", scrubbed, pii_found)
+
+
+def guard_billing_lookup(tool: Any, args: dict, tool_context: Any) -> dict | None:
+    """before_tool_callback for the billing agent.
+
+    Only lets check_billing_status run for the customer tied to the session.
+    Returning a dict skips the tool and hands that dict back to the model.
+    """
+    if tool.name != "check_billing_status":
+        return None
+
+    session_customer = tool_context.state.get("customer_id")
+    if not session_customer:
+        return {
+            "result": "No customer is signed in for this session, "
+            "so billing details can't be shown."
+        }
+
+    requested = args.get("customer_id")
+    if requested and requested != session_customer:
+        logger.warning(
+            json.dumps(
+                {
+                    "event": "billing_access_denied",
+                    "severity": "WARNING",
+                    "requested_customer": requested,
+                }
+            )
+        )
+        return {
+            "result": "Access denied: you can only view billing details "
+            "for your own account."
+        }
+
+    args["customer_id"] = session_customer
+    return None

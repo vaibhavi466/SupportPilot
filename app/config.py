@@ -27,5 +27,9 @@ class AgentConfig:
     injection_keywords: list[str] = field(default_factory=_default_injection_keywords)
     max_query_length: int = 2000
 
+    # There's no login, so the session is tied to this customer. Billing
+    # lookups for any other ID are refused.
+    demo_customer_id: str = os.getenv("DEMO_CUSTOMER_ID", "user123")
+
 
 config = AgentConfig()

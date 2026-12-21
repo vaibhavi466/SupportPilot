@@ -47,9 +47,12 @@ billing_agent = LlmAgent(
         "regarding billing, refunds, payments, invoice requests, and subscription status. "
         "Use the check_billing_status tool to verify customer accounts, and look up "
         "official company refund/cancellation policies with lookup_policy.\n"
-        "Answer professionally, clearly, and concisely. Keep answers billing-focused."
+        "Answer professionally, clearly, and concisely. Keep answers billing-focused.\n"
+        "The signed-in customer's ID is {customer_id?}. You can only look up that "
+        "account; if the user asks about a different customer, say you can't share it."
     ),
     tools=[mcp_toolset],
+    before_tool_callback=security.guard_billing_lookup,
     mode="chat",
 )
 
@@ -148,6 +151,7 @@ def security_checkpoint(ctx: Context, node_input: Any):
     ctx.state["security_scan_status"] = route
     ctx.state["needs_escalation"] = False
     ctx.state["escalation_reason"] = ""
+    ctx.state.setdefault("customer_id", config.demo_customer_id)
     ctx.route = route
 
     return scrubbed_query
