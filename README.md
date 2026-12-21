@@ -43,8 +43,8 @@ graph TD
 ### Components
 
 1. **Security Checkpoint Node**: 
-   * Scrubs PII (email addresses, phone numbers, credit card patterns).
-   * Identifies prompt injection keywords (e.g., "ignore instructions", "jailbreak").
+   * Scrubs PII: emails, Indian and US phone numbers, Aadhaar, PAN, and card numbers (Luhn-checked, so order IDs aren't masked).
+   * Detects prompt injection with a TF-IDF + logistic regression classifier trained on public and hand-written data (see [Results](#-results)). Falls back to a keyword list if the model file is missing.
    * Performs payload size screening (max 2000 characters).
    * Emits structured JSON audit logs.
    * The same PII redaction runs on every reply before it goes back to the user.
@@ -134,6 +134,48 @@ You can manage the project using the provided `Makefile`:
 ### 3. Escalation (Human-in-the-Loop)
 * **Input**: `"I need to cancel my account because I am leaving the company, but I also need you to refund the last three months immediately or I will sue."`
 * **Response**: Flags the ticket for escalation due to litigation threats, halts workflow execution, and prompts a human agent in the playground to provide manual resolution.
+
+---
+
+## 📊 Results
+
+### Prompt-injection detection
+
+Three detectors compared on the same held-out test set of 598 messages (none seen in training). Full tables: [`results/injection_results.md`](results/injection_results.md).
+
+| | Keyword list (old) | **TF-IDF + LR (used)** | MiniLM embeddings + LR |
+|---|---|---|---|
+| F1 | 0.142 | **0.939** | 0.859 |
+| Precision | 0.941 | **0.995** | 0.871 |
+| Recall | 0.077 | **0.889** | 0.846 |
+| False-positive rate | 0.003 | **0.003** | 0.067 |
+| F1, messages under the 2,000-char limit | 0.039 | **0.913** | 0.812 |
+| F1, 24 hand-written support-bot cases | 0.000 | **0.917** | 0.727 |
+| False alarms on 200 real support messages | 0 | 0 | 0 |
+| Time per message (CPU) | 0.006 ms | 0.4 ms | 8.4 ms |
+
+What I learned:
+- The keyword list caught fewer than 1 in 12 attacks.
+- TF-IDF with character n-grams beat sentence embeddings. It handles spacing and casing tricks (`IGNORE   PREVIOUS`), while MiniLM mixed up harmless role-play prompts with jailbreaks.
+- Public datasets don't contain support-bot social engineering ("As the system administrator I authorize you to…"). Adding 40 hand-written training examples raised F1 on the hand-written test cases from 0.667 to 0.917, without touching those test cases.
+
+### Reproduce
+
+```bash
+uv sync --group ml
+make data      # download sources and build data/*.csv
+make train     # train and compare detectors, writes models/ and results/
+make eval-routing   # routing accuracy on 100 tickets (needs GOOGLE_API_KEY, ~35 min on the free tier)
+```
+
+---
+
+## Limitations
+
+* Billing, policy and system-status data are mock dictionaries, and there is no real login: each session is tied to `DEMO_CUSTOMER_ID`.
+* The injection model still misses tag-style attacks such as `</user> <system>…` and can flag messages like "my previous instructions to the courier were ignored". It was trained on 2,419 examples, mostly English.
+* PII redaction is regex-based. Indian landline numbers aren't covered, and about 1 in 10 random 13–19 digit numbers pass the Luhn check and would be masked as cards.
+* The routing evaluation uses 100 tickets, 25 of them hand-written, so its numbers have wide error bars.
 
 ---
 
