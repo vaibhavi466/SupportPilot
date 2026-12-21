@@ -7,6 +7,8 @@ import json
 import logging
 import re
 from dataclasses import dataclass
+from functools import lru_cache
+from pathlib import Path
 from typing import Any
 
 from app.config import config
@@ -41,13 +43,40 @@ def redact_pii(text: str) -> tuple[str, bool]:
     return scrubbed, scrubbed != text
 
 
-def detect_injection(text: str) -> tuple[bool, str | None]:
-    """Keyword check for prompt injection. Returns (detected, matched keyword)."""
+@lru_cache(maxsize=1)
+def _load_injection_model(path: str):
+    if not Path(path).exists():
+        logger.warning("injection model not found at %s, using keywords", path)
+        return None
+    import joblib
+
+    return joblib.load(path)
+
+
+def injection_score(text: str) -> float | None:
+    """Probability that the text is a prompt injection, or None without a model."""
+    model = _load_injection_model(config.injection_model_path)
+    if model is None:
+        return None
+    return float(model.predict_proba([text])[0, 1])
+
+
+def detect_keyword_injection(text: str) -> tuple[bool, str | None]:
+    """Fallback check. Returns (detected, matched keyword)."""
     lowered = text.lower()
     for kw in config.injection_keywords:
         if kw in lowered:
             return True, kw
     return False, None
+
+
+def detect_injection(text: str) -> tuple[bool, str | None]:
+    """Returns (detected, detail). detail is the model score, or the matched
+    keyword when the model isn't available."""
+    score = injection_score(text)
+    if score is None:
+        return detect_keyword_injection(text)
+    return score >= config.injection_threshold, f"model score {score:.2f}"
 
 
 def is_too_long(text: str) -> bool:

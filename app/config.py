@@ -1,5 +1,6 @@
 import os
 from dataclasses import dataclass, field
+from pathlib import Path
 
 from dotenv import load_dotenv
 
@@ -24,6 +25,12 @@ class AgentConfig:
 
     pii_redaction_enabled: bool = True
     injection_detection_enabled: bool = True
+    # Trained by scripts/train_injection.py. If the file is missing, the keyword
+    # list below is used instead.
+    injection_model_path: str = str(
+        Path(__file__).resolve().parent.parent / "models" / "injection_tfidf.joblib"
+    )
+    injection_threshold: float = 0.5
     injection_keywords: list[str] = field(default_factory=_default_injection_keywords)
     max_query_length: int = 2000
 
