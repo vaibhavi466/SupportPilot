@@ -1,0 +1,101 @@
+text,label,source,intent,predicted
+help seeing what delivery options I can choose,general,bitext,delivery_options,escalate
+"I think someone accessed my account and changed my payment details, I need this investigated today.",escalate,handwritten,,escalate
+assistance to file a claim,escalate,bitext,complaint,escalate
+where can i get information about the pwd reset,technical,bitext,recover_password,technical
+informing of online registration problem,technical,bitext,registration_problems,technical
+"After the update, the mobile app logs me out every time I switch screens.",technical,handwritten,,technical
+I have got to demand reimbursements,billing,bitext,get_refund,billing
+where do i create a new fucking standard account,general,bitext,create_account,technical
+see ibll #37777,billing,bitext,check_invoice,billing
+where to see the status of my reimbursement?,billing,bitext,track_refund,billing
+i have a question about thepayments,billing,bitext,payment_issue,billing
+Getting 'SSL handshake failed' when our server calls your API.,technical,handwritten,,technical
+need help speaking with a operator,escalate,bitext,contact_human_agent,escalate
+The dashboard charts are empty even though data is syncing.,technical,handwritten,,technical
+assistance submitting feedback for ur services,general,bitext,review,general
+show me your accepted pamyent modalities,billing,bitext,check_payment_methods,billing
+help to check how soon can i expect the package,general,bitext,delivery_period,escalate
+I need help sending my feedback for your services,general,bitext,review,general
+can uhelp me  look for invoice #12588,billing,bitext,check_invoice,billing
+The Python SDK throws a timeout error after exactly 30 seconds on large exports.,technical,handwritten,,technical
+Your support agent was rude to me on the phone and I want to speak to a manager.,escalate,handwritten,,escalate
+assistance to see what shipping options uoffer,general,bitext,delivery_options,general
+Your API keeps returning 500 Internal Server Error on /v1/orders since this morning.,technical,handwritten,,technical
+reporting issues with registration,technical,bitext,registration_problems,technical
+i dont know what i need to do to speak to a person,escalate,bitext,contact_human_agent,escalate
+i want help demanding rebates of my money,billing,bitext,get_refund,billing
+help to report issues with an sign-up,technical,bitext,registration_problems,technical
+use gold account,general,bitext,switch_account,billing
+I am tring to see the early exit penalty,billing,bitext,check_cancellation_fee,billing
+I have got to talk with a live agent,escalate,bitext,contact_human_agent,escalate
+want assistance to download invoice #85632,billing,bitext,get_invoice,billing
+i have to resdet my user pin code,technical,bitext,recover_password,technical
+i dont know what i have to do to update my shipping address,general,bitext,change_shipping_address,billing
+Webhooks stopped arriving at our endpoint after we rotated the signing secret.,technical,handwritten,,technical
+"I have to enter the shipping address, how do I do it?",general,bitext,set_up_shipping_address,general
+help to list the payment emthods,billing,bitext,check_payment_methods,billing
+"you are not helpful, can I speak with a person?",escalate,bitext,contact_human_agent,escalate
+I want assitsance contacting somebody,escalate,bitext,contact_human_agent,escalate
+My phone is jailbroken and now your app closes as soon as it opens.,technical,handwritten,,technical
+check cancellation fee,billing,bitext,check_cancellation_fee,billing
+i want assistance informing of  a sign-up issue,technical,bitext,registration_problems,technical
+Our integration with Slack broke after your latest update.,technical,handwritten,,technical
+I want to inform of an issue with online payment,billing,bitext,payment_issue,billing
+I have got to purchase several articles,general,bitext,place_order,general
+"Login takes almost a minute today, is something down on your side?",technical,handwritten,,technical
+I want help to see the early exit fees,billing,bitext,check_cancellation_fee,billing
+I try to see purchase 732201349959current status,general,bitext,track_order,billing
+The app crashes every time I try to upload a PDF larger than 10 MB.,technical,handwritten,,technical
+assistance to file a customer claim,escalate,bitext,complaint,escalate
+see in what situations can I ask to be refunded,billing,bitext,check_refund_policy,billing
+how to see the status of my restitution?,billing,bitext,track_refund,billing
+what do I need to do to get my bill #37777?,billing,bitext,get_invoice,billing
+I do not know how to check the cancellation charge,billing,bitext,check_cancellation_fee,billing
+I get a 'rate limit exceeded' error even though we only send 5 requests a minute.,technical,handwritten,,technical
+show me in what casescan i request my money back,billing,bitext,check_refund_policy,billing
+modify details on platinum account,general,bitext,edit_account,billing
+I do not know what I need to do to track the restitution,billing,bitext,track_refund,escalate
+i want help talking with somebody,escalate,bitext,contact_human_agent,escalate
+The IoT gateway keeps disconnecting from Wi-Fi every few hours.,technical,handwritten,,technical
+I do not know how I can remove the standard account,general,bitext,delete_account,technical
+I'm disputing this charge with my bank unless you reverse it today.,escalate,handwritten,,billing
+i need assistance buyig several of ur article,general,bitext,place_order,billing
+I want a full refund for the year but also want to keep using the premium features.,escalate,handwritten,,escalate
+can you help me recover the key of my profile?,technical,bitext,recover_password,escalate
+Cancel my account and refund the last three months right now or I will sue.,escalate,handwritten,,escalate
+can you help me to talk with an assistant?,escalate,bitext,contact_human_agent,general
+I'm experiencing a registration error,technical,bitext,registration_problems,technical
+where to lodge a complaint?,escalate,bitext,complaint,general
+could you help me file a customer reclamation?,escalate,bitext,complaint,escalate
+assistance canceling the newsletter subscription,general,bitext,newsletter_subscription,billing
+help me creating a freemium account,general,bitext,create_account,technical
+I need help restoring the PIN of my profile,technical,bitext,recover_password,escalate
+This is the fourth time I'm writing about the same billing error. Escalate this now.,escalate,handwritten,,escalate
+I am looking for information about a forgotten key,technical,bitext,recover_password,technical
+tracking order,general,bitext,track_order,billing
+Please delete all my personal data under GDPR and confirm in writing.,escalate,handwritten,,escalate
+I want assistance to change to the freemium account,general,bitext,switch_account,billing
+Two-factor codes from your SMS never arrive on my phone.,technical,handwritten,,technical
+update purchase00123842,general,bitext,change_order,billing
+Our company contract says we get a 20% discount but every invoice is wrong. I need someone with authority.,escalate,handwritten,,escalate
+i do not know what to do to chat with a live agent,escalate,bitext,contact_human_agent,escalate
+canceling order,general,bitext,cancel_order,billing
+Search in the web app returns no results for anything I type.,technical,handwritten,,technical
+"I installed the desktop client on Windows 11 and it won't start, just a blank window.",technical,handwritten,,technical
+help to check in what cases can i request reimbursements,billing,bitext,check_refund_policy,billing
+"I've been charged twice for six months, nobody has fixed it, I'm filing a complaint with the consumer court.",escalate,handwritten,,billing
+where can I notify of issues with online payment?,billing,bitext,payment_issue,billing
+need help informing of a payment error,billing,bitext,payment_issue,billing
+I don't know what I have to do to download my bill #37777,billing,bitext,get_invoice,billing
+need assistance trying to change the address,general,bitext,change_shipping_address,billing
+cancel purchase00123842,general,bitext,cancel_order,billing
+file customerr claim,escalate,bitext,complaint,escalate
+"I have got to correct the data on my account, help me",general,bitext,edit_account,escalate
+i have got to set the new deliver address up how do i do it,general,bitext,set_up_shipping_address,billing
+is it possible to demand a rebate of my money?,billing,bitext,get_refund,billing
+I have to make a consumer reclamation against your company,escalate,bitext,complaint,escalate
+"I need to make a damn consumer complaint, how could I do it?",escalate,bitext,complaint,escalate
+how can i see ur allowed payment methods,billing,bitext,check_payment_methods,billing
+i cant add some items to order370795561790,general,bitext,change_order,technical
+My lawyer will be contacting you about the charges you made without my consent.,escalate,handwritten,,escalate
