@@ -1,12 +1,10 @@
 [project]
-name = "support-triage"
+name = "supportpilot"
 version = "0.1.0"
-description = ""
+description = "Multi-agent customer support triage with Google ADK, MCP tools, input screening and human escalation"
 authors = [
-    {name = "Your Name", email = "your@email.com"},
+    {name = "Vaibhavi", email = "vaibhaviagrawal466@gmail.com"},
 ]
-
-
 
 dependencies = [
     "google-adk[gcp]>=2.0.0,<3.0.0",
