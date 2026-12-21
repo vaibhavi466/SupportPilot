@@ -5,7 +5,7 @@ from google.adk.runners import Runner
 from google.adk.sessions import InMemorySessionService
 from google.genai import types
 
-from app.agent import app
+from app.agent import _redact_reply, app
 from app.config import config
 
 
@@ -57,3 +57,10 @@ async def test_session_gets_demo_customer_by_default():
 async def test_existing_session_customer_is_kept():
     _, state = await _run("jailbreak", state={"customer_id": "user456"})
     assert state["customer_id"] == "user456"
+
+
+def test_replies_are_redacted():
+    reply = "Sure, we'll email jane@example.com and call 415-555-2671."
+    out = _redact_reply(reply)
+    assert "jane@example.com" not in out
+    assert "415-555-2671" not in out

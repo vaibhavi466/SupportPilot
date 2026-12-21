@@ -1,6 +1,7 @@
 from app.mcp_server import (
     check_billing_status,
     lookup_policy,
+    mask_email,
     retrieve_system_status,
 )
 
@@ -10,6 +11,16 @@ def test_billing_status_for_known_customer():
     assert "Enterprise Gold" in out
     assert "Paid" in out
     assert "$199.99" in out
+
+
+def test_billing_status_masks_email():
+    out = check_billing_status("user123")
+    assert "user123@example.com" not in out
+    assert "u***@example.com" in out
+
+
+def test_mask_email():
+    assert mask_email("jane.doe@example.com") == "j***@example.com"
 
 
 def test_billing_status_for_overdue_customer():

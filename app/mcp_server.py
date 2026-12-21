@@ -45,6 +45,12 @@ MOCK_SYSTEM_STATUS = {
 }
 
 
+def mask_email(email: str) -> str:
+    """user123@example.com -> u***@example.com"""
+    name, _, domain = email.partition("@")
+    return f"{name[:1]}***@{domain}"
+
+
 @mcp.tool()
 def check_billing_status(customer_id: str) -> str:
     """Checks the billing status, subscription type, and payment history for a customer.
@@ -57,7 +63,7 @@ def check_billing_status(customer_id: str) -> str:
         return f"Customer '{customer_id}' not found in the billing system."
     return (
         f"Billing Status for {customer_id}:\n"
-        f"- Email: {user['email']}\n"
+        f"- Email: {mask_email(user['email'])}\n"
         f"- Subscription: {user['subscription']}\n"
         f"- Payment Status: {user['payment_status']}\n"
         f"- Last Payment Date: {user['last_payment_date']}\n"

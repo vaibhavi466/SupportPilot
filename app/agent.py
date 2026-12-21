@@ -177,6 +177,13 @@ class HumanResolution(BaseModel):
     )
 
 
+def _redact_reply(text: Any) -> Any:
+    """Runs outgoing text through the same PII redaction as incoming text."""
+    if config.pii_redaction_enabled and isinstance(text, str):
+        return security.redact_pii(text)[0]
+    return text
+
+
 @node(rerun_on_resume=True)
 async def orchestrator_node(ctx: Context):
     """Orchestrates ticket resolution, handling human-in-the-loop escalation if required."""
@@ -189,6 +196,7 @@ async def orchestrator_node(ctx: Context):
         else:
             resolution = getattr(human_input, "resolution", str(human_input))
 
+        resolution = _redact_reply(resolution)
         ctx.state["human_resolution"] = resolution
 
         # Log manual resolution decision audit log
@@ -252,7 +260,7 @@ async def orchestrator_node(ctx: Context):
         )
 
     # Otherwise, return the auto-resolution
-    return {"status": "auto_resolved", "response": response}
+    return {"status": "auto_resolved", "response": _redact_reply(response)}
 
 
 # -----------------------------------------------------------------------------
