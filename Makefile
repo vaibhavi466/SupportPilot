@@ -1,4 +1,4 @@
-.PHONY: install playground run test test-integration
+.PHONY: install playground run test test-integration data train
 
 install:
 	uv sync
@@ -14,3 +14,9 @@ test:
 
 test-integration:
 	uv run pytest tests/integration -v
+
+data:
+	uv run --group ml python scripts/build_datasets.py
+
+train:
+	uv run --group ml python scripts/train_injection.py
