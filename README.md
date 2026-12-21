@@ -55,7 +55,7 @@ graph TD
 3. **Specialized Sub-Agents**:
    * `billing_agent`: Resolves payments, subscription statuses, refunds. A `before_tool_callback` only lets it read billing data for the session's own customer.
    * `technical_agent`: Checks service status and software issues.
-4. **FastMCP Server** (runs over stdio, backed by mock data in `app/mcp_server.py`). It's started with only `PATH`, `HOME` and `UV_*` variables, so API keys never reach it. Emails in its output are masked (`u***@example.com`).
+4. **FastMCP Server** (runs over stdio, backed by mock data in `app/mcp_server.py`). It's started directly with the app's own Python and only `PATH` and `HOME` from the environment, so API keys never reach it. Emails in its output are masked (`u***@example.com`).
 
    | Tool | Input | Returns |
    |---|---|---|

@@ -70,8 +70,28 @@ def test_replies_are_redacted():
 
 def test_mcp_env_drops_secrets(monkeypatch):
     monkeypatch.setenv("GOOGLE_API_KEY", "secret")
-    monkeypatch.setenv("UV_CACHE_DIR", "/tmp/uv")
     env = _mcp_env()
     assert "GOOGLE_API_KEY" not in env
-    assert env["UV_CACHE_DIR"] == "/tmp/uv"
     assert "PATH" in env
+
+
+def test_mcp_server_uses_current_python():
+    import sys
+
+    from app.agent import mcp_toolset
+
+    conn = mcp_toolset._connection_params
+    assert conn.server_params.command == sys.executable
+    assert conn.server_params.args == ["-m", "app.mcp_server"]
+    assert conn.timeout == 30
+
+
+def test_mcp_server_import_does_not_load_agent():
+    import subprocess
+    import sys
+
+    code = "import sys, app.mcp_server; print('app.agent' in sys.modules)"
+    out = subprocess.run(
+        [sys.executable, "-c", code], capture_output=True, text=True, check=True
+    )
+    assert out.stdout.strip() == "False"

@@ -2,6 +2,8 @@ import datetime
 import json
 import logging
 import os
+import sys
+from pathlib import Path
 from typing import Any
 
 from google.adk import Context
@@ -26,22 +28,27 @@ logger = logging.getLogger("supportpilot")
 # -----------------------------------------------------------------------------
 
 
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+
+
 def _mcp_env() -> dict[str, str]:
-    """Only what `uv run` needs. API keys stay out of the subprocess."""
-    return {
-        k: v
-        for k, v in os.environ.items()
-        if k in ("PATH", "HOME") or k.startswith("UV_")
-    }
+    """Only PATH and HOME. API keys stay out of the subprocess; the MCP library
+    adds the few system variables each OS needs."""
+    return {k: v for k, v in os.environ.items() if k in ("PATH", "HOME")}
 
 
 mcp_toolset = McpToolset(
     connection_params=StdioConnectionParams(
         server_params=StdioServerParameters(
-            command="uv",
-            args=["run", "python", "-m", "app.mcp_server"],
+            # Same interpreter as the app, started directly: skips `uv run`'s
+            # startup and environment check each time the server restarts.
+            command=sys.executable,
+            args=["-m", "app.mcp_server"],
+            cwd=str(PROJECT_ROOT),
             env=_mcp_env(),
-        )
+        ),
+        # ADK's default is 5 s, which slow Windows machines can exceed.
+        timeout=30,
     )
 )
 
