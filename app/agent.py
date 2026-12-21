@@ -25,12 +25,22 @@ logger = logging.getLogger("supportpilot")
 # MCP Toolset Configuration
 # -----------------------------------------------------------------------------
 
+
+def _mcp_env() -> dict[str, str]:
+    """Only what `uv run` needs. API keys stay out of the subprocess."""
+    return {
+        k: v
+        for k, v in os.environ.items()
+        if k in ("PATH", "HOME") or k.startswith("UV_")
+    }
+
+
 mcp_toolset = McpToolset(
     connection_params=StdioConnectionParams(
         server_params=StdioServerParameters(
             command="uv",
             args=["run", "python", "-m", "app.mcp_server"],
-            env=dict(os.environ),
+            env=_mcp_env(),
         )
     )
 )

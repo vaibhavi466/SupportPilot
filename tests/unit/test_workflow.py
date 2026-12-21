@@ -5,7 +5,7 @@ from google.adk.runners import Runner
 from google.adk.sessions import InMemorySessionService
 from google.genai import types
 
-from app.agent import _redact_reply, app
+from app.agent import _mcp_env, _redact_reply, app
 from app.config import config
 
 
@@ -64,3 +64,12 @@ def test_replies_are_redacted():
     out = _redact_reply(reply)
     assert "jane@example.com" not in out
     assert "415-555-2671" not in out
+
+
+def test_mcp_env_drops_secrets(monkeypatch):
+    monkeypatch.setenv("GOOGLE_API_KEY", "secret")
+    monkeypatch.setenv("UV_CACHE_DIR", "/tmp/uv")
+    env = _mcp_env()
+    assert "GOOGLE_API_KEY" not in env
+    assert env["UV_CACHE_DIR"] == "/tmp/uv"
+    assert "PATH" in env
