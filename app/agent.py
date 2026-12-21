@@ -2,7 +2,6 @@ import datetime
 import json
 import logging
 import os
-import re
 from typing import Any
 
 from google.adk import Context
@@ -17,6 +16,7 @@ from google.genai import types
 from mcp import StdioServerParameters
 from pydantic import BaseModel, Field
 
+from app import security
 from app.config import config
 
 logger = logging.getLogger("supportpilot")
@@ -109,11 +109,6 @@ orchestrator_agent = LlmAgent(
 # Workflow Function Nodes
 # -----------------------------------------------------------------------------
 
-# PII Regexes
-EMAIL_REGEX = re.compile(r"[\w\.-]+@[\w\.-]+\.\w+")
-PHONE_REGEX = re.compile(r"\b\d{3}[-.]?\d{3}[-.]?\d{4}\b")
-CARD_REGEX = re.compile(r"\b(?:\d[ -]*?){13,16}\b")
-
 
 @node
 def security_checkpoint(ctx: Context, node_input: Any):
@@ -130,48 +125,17 @@ def security_checkpoint(ctx: Context, node_input: Any):
     elif node_input is not None:
         query = str(node_input)
 
-    # 1. PII Scrubbing
-    scrubbed_query = query
-    if config.pii_redaction_enabled:
-        scrubbed_query = EMAIL_REGEX.sub("[REDACTED_EMAIL]", scrubbed_query)
-        scrubbed_query = PHONE_REGEX.sub("[REDACTED_PHONE]", scrubbed_query)
-        scrubbed_query = CARD_REGEX.sub("[REDACTED_CARD]", scrubbed_query)
-
-    pii_found = scrubbed_query != query
-
-    # 2. Prompt Injection Detection
-    injection_detected = False
-    if config.injection_detection_enabled:
-        lower_query = query.lower()
-        for kw in config.injection_keywords:
-            if kw in lower_query:
-                injection_detected = True
-                break
-
-    # 3. Domain-specific rule: Content length check
-    spam_detected = len(query) > config.max_query_length
-
-    # 4. Routing and Auditing
-    severity = "INFO"
-    reason = "Input approved."
-    route = "CLEAN"
-
-    if injection_detected:
-        severity = "CRITICAL"
-        reason = "Potential prompt injection detected."
-        route = "SECURITY_EVENT"
-    elif spam_detected:
-        severity = "WARNING"
-        reason = f"Payload exceeds maximum allowed length of {config.max_query_length} characters."
-        route = "SECURITY_EVENT"
+    result = security.scan(query)
+    severity, route = result.severity, result.route
+    scrubbed_query = result.scrubbed_query
 
     audit_log = {
         "timestamp": datetime.datetime.now(datetime.UTC).isoformat(),
         "event": "security_scan",
         "severity": severity,
-        "pii_redacted": pii_found,
+        "pii_redacted": result.pii_found,
         "route": route,
-        "reason": reason,
+        "reason": result.reason,
     }
 
     if severity in ("WARNING", "CRITICAL"):
