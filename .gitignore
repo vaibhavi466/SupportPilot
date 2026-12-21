@@ -45,3 +45,6 @@ my_env.tfvars
 tests/load_test/.results/*.html
 tests/load_test/.results/*.csv
 tools/a2a-inspector/
+
+# Downloaded datasets (rebuilt by scripts/build_datasets.py)
+data/raw/

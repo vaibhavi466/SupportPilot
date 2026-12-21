@@ -16,6 +16,8 @@ dependencies = [
     "mcp>=1.0.0,<2.0.0",
     "fastapi>=0.110,<1.0",
     "uvicorn>=0.29,<1.0",
+    "scikit-learn>=1.9.0,<1.10",
+    "joblib>=1.5.3",
 ]
 requires-python = ">=3.11,<3.14"
 
@@ -25,6 +27,12 @@ dev = [
     "pytest>=9.0.2,<10.0.0",
     "pytest-asyncio>=1.0.0,<2.0.0",
     "nest-asyncio>=1.6.0,<2.0.0",
+]
+ml = [
+    "fastembed>=0.10.0",
+    "matplotlib>=3.11.2",
+    "pandas>=3.0.3",
+    "pyarrow>=24.0.0",
 ]
 
 [project.optional-dependencies]
