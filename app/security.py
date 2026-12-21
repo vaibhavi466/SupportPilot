@@ -14,8 +14,17 @@ from typing import Any
 from app.config import config
 
 EMAIL_REGEX = re.compile(r"[\w\.-]+@[\w\.-]+\.\w+")
-PHONE_REGEX = re.compile(r"\b\d{3}[-.]?\d{3}[-.]?\d{4}\b")
-CARD_REGEX = re.compile(r"\b(?:\d[ -]*?){13,16}\b")
+# 13-19 digits, optionally split by spaces or dashes; only masked if Luhn-valid
+CARD_CANDIDATE = re.compile(r"(?<!\w)(?:\d[ -]?){12,18}\d(?!\w)")
+# Aadhaar only when written in groups of four, so plain order numbers survive
+AADHAAR_REGEX = re.compile(r"(?<![\w-])\d{4}[ -]\d{4}[ -]\d{4}(?![\w-]| \d)")
+PAN_REGEX = re.compile(r"\b[A-Z]{5}\d{4}[A-Z]\b")
+PHONE_REGEXES = [
+    # Indian mobile: optional +91 / 0, 10 digits starting 6-9
+    re.compile(r"(?<![\w+])(?:\+91[ -]?|0)?[6-9]\d{4}[ -]?\d{5}(?!\w)"),
+    # US style: 415-555-2671, (415) 555-2671, +1 415 555 2671
+    re.compile(r"(?<![\w+])(?:\+1[ .-]?)?\(?\d{3}\)?[ .-]?\d{3}[ .-]?\d{4}(?!\w)"),
+]
 
 logger = logging.getLogger("supportpilot")
 
@@ -32,14 +41,31 @@ class ScanResult:
     pii_found: bool
 
 
+def luhn_valid(number: str) -> bool:
+    digits = [int(c) for c in number if c.isdigit()][::-1]
+    total = 0
+    for i, d in enumerate(digits):
+        if i % 2:
+            d = d * 2 - 9 if d > 4 else d * 2
+        total += d
+    return total % 10 == 0
+
+
+def _mask_card(match: re.Match) -> str:
+    return "[REDACTED_CARD]" if luhn_valid(match.group()) else match.group()
+
+
 def redact_pii(text: str) -> tuple[str, bool]:
-    """Masks emails, phone numbers and card numbers.
+    """Masks emails, card numbers, Aadhaar, PAN and phone numbers.
 
     Returns the scrubbed text and whether anything was replaced.
     """
     scrubbed = EMAIL_REGEX.sub("[REDACTED_EMAIL]", text)
-    scrubbed = PHONE_REGEX.sub("[REDACTED_PHONE]", scrubbed)
-    scrubbed = CARD_REGEX.sub("[REDACTED_CARD]", scrubbed)
+    scrubbed = CARD_CANDIDATE.sub(_mask_card, scrubbed)
+    scrubbed = AADHAAR_REGEX.sub("[REDACTED_AADHAAR]", scrubbed)
+    scrubbed = PAN_REGEX.sub("[REDACTED_PAN]", scrubbed)
+    for pattern in PHONE_REGEXES:
+        scrubbed = pattern.sub("[REDACTED_PHONE]", scrubbed)
     return scrubbed, scrubbed != text
 
 
