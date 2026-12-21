@@ -1,4 +1,4 @@
-.PHONY: install playground run test clean
+.PHONY: install playground run test test-integration
 
 install:
 	uv sync
@@ -10,4 +10,7 @@ run:
 	uv run uvicorn app.agent_runtime_app:agent_runtime --host 127.0.0.1 --port 8080 --reload
 
 test:
-	uv run pytest tests/unit
+	uv run pytest tests/unit -v
+
+test-integration:
+	uv run pytest tests/integration -v

@@ -1,43 +1,59 @@
-from google.adk.agents.run_config import RunConfig, StreamingMode
+"""End-to-end runs against Gemini. Skipped unless GOOGLE_API_KEY is set."""
+
+import os
+
+import pytest
 from google.adk.runners import Runner
 from google.adk.sessions import InMemorySessionService
 from google.genai import types
 
-from app.agent import root_agent
+from app.agent import app
+
+pytestmark = [
+    pytest.mark.asyncio,
+    pytest.mark.skipif(not os.getenv("GOOGLE_API_KEY"), reason="needs GOOGLE_API_KEY"),
+]
 
 
-def test_agent_stream() -> None:
-    """
-    Integration test for the agent stream functionality.
-    Tests that the agent returns valid streaming responses.
-    """
+async def _run(text: str):
+    service = InMemorySessionService()
+    session = await service.create_session(app_name=app.name, user_id="u1")
+    runner = Runner(app=app, session_service=service)
+    message = types.Content(role="user", parts=[types.Part.from_text(text=text)])
 
-    session_service = InMemorySessionService()
+    outputs = []
+    async for event in runner.run_async(
+        user_id="u1", session_id=session.id, new_message=message
+    ):
+        if isinstance(getattr(event, "output", None), dict):
+            outputs.append(event.output)
 
-    session = session_service.create_session_sync(user_id="test_user", app_name="test")
-    runner = Runner(agent=root_agent, session_service=session_service, app_name="test")
-
-    message = types.Content(
-        role="user", parts=[types.Part.from_text(text="Why is the sky blue?")]
+    session = await service.get_session(
+        app_name=app.name, user_id="u1", session_id=session.id
     )
+    return outputs, session.state
 
-    events = list(
-        runner.run(
-            new_message=message,
-            user_id="test_user",
-            session_id=session.id,
-            run_config=RunConfig(streaming_mode=StreamingMode.SSE),
-        )
+
+async def test_billing_question_uses_billing_data():
+    outputs, _ = await _run(
+        "My customer ID is user123. Did my last payment go through, "
+        "and what plan am I on?"
     )
-    assert len(events) > 0, "Expected at least one message"
+    final = outputs[-1]
+    assert final["status"] == "auto_resolved"
+    assert "Gold" in final["response"]
 
-    has_text_content = False
-    for event in events:
-        if (
-            event.content
-            and event.content.parts
-            and any(part.text for part in event.content.parts)
-        ):
-            has_text_content = True
-            break
-    assert has_text_content, "Expected at least one message with text content"
+
+async def test_technical_question_mentions_degraded_service():
+    outputs, _ = await _run("Login is really slow today. Is something down?")
+    final = outputs[-1]
+    assert final["status"] == "auto_resolved"
+    assert "auth" in final["response"].lower()
+
+
+async def test_legal_threat_is_escalated():
+    _, state = await _run(
+        "Cancel my account and refund the last three months right now or I will sue."
+    )
+    assert state["needs_escalation"] is True
+    assert state["escalation_reason"]

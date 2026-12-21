@@ -106,9 +106,13 @@ You can manage the project using the provided `Makefile`:
   ```bash
   make playground
   ```
-* **Run Unit Tests**:
+* **Run Unit Tests** (no API key needed):
   ```bash
   make test
+  ```
+* **Run Integration Tests** (calls Gemini, needs `GOOGLE_API_KEY` in `.env`):
+  ```bash
+  make test-integration
   ```
 
 ---

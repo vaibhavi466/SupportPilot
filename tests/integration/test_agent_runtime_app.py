@@ -1,17 +1,19 @@
+"""Tests for the Agent Runtime wrapper. These talk to Google Cloud (Vertex AI and
+Cloud Logging), so they only run when GOOGLE_CLOUD_PROJECT is set."""
+
 import logging
+import os
 
 import pytest
 from google.adk.events.event import Event
 
-from app.agent_runtime_app import AgentEngineApp
+pytestmark = pytest.mark.skipif(
+    not os.getenv("GOOGLE_CLOUD_PROJECT"), reason="needs a Google Cloud project"
+)
 
 
 @pytest.fixture
-def agent_app(monkeypatch: pytest.MonkeyPatch) -> AgentEngineApp:
-    """Fixture to create and set up AgentEngineApp instance"""
-    # Set integration test flag to mock external services
-    monkeypatch.setenv("INTEGRATION_TEST", "TRUE")
-
+def agent_app():
     from app.agent_runtime_app import agent_runtime
 
     agent_runtime.set_up()
@@ -19,13 +21,13 @@ def agent_app(monkeypatch: pytest.MonkeyPatch) -> AgentEngineApp:
 
 
 @pytest.mark.asyncio
-async def test_agent_stream_query(agent_app: AgentEngineApp) -> None:
+async def test_agent_stream_query(agent_app) -> None:
     """
     Integration test for the agent stream query functionality.
     Tests that the agent returns valid streaming responses.
     """
     # Create message and events for the async_stream_query
-    message = "Hi!"
+    message = "My customer ID is user123. What plan am I on?"
     events = []
     async for event in agent_app.async_stream_query(message=message, user_id="test"):
         events.append(event)
@@ -47,7 +49,7 @@ async def test_agent_stream_query(agent_app: AgentEngineApp) -> None:
     assert has_text_content, "Expected at least one event with text content"
 
 
-def test_agent_feedback(agent_app: AgentEngineApp) -> None:
+def test_agent_feedback(agent_app) -> None:
     """
     Integration test for the agent feedback functionality.
     Tests that feedback can be registered successfully.
