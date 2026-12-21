@@ -14,6 +14,7 @@ tickets are kept in results/routing_predictions.csv and skipped next time.
 
 Run:  uv run --group ml python scripts/eval_routing.py
       uv run --group ml python scripts/eval_routing.py --limit 8 --delay 5   # quick try
+      uv run --group ml python scripts/eval_routing.py --out routing_v2      # new set of files
 """
 
 import argparse
@@ -145,9 +146,11 @@ def plot_confusion(summary: dict, path: Path) -> None:
     ax.set_yticks(range(len(LABELS)), LABELS)
     ax.set_xlabel("predicted")
     ax.set_ylabel("true label")
+    darkest = max(max(row) for row in grid) or 1
     for i, row in enumerate(grid):
         for j, v in enumerate(row):
-            ax.text(j, i, v, ha="center", va="center")
+            color = "white" if v > darkest / 2 else "black"
+            ax.text(j, i, v, ha="center", va="center", color=color)
     ax.set_title(f"Routing (accuracy {summary['accuracy']:.2f})")
     fig.tight_layout()
     fig.savefig(path, dpi=150)
@@ -205,13 +208,20 @@ def main() -> None:
         "--delay", type=float, default=20, help="seconds between tickets"
     )
     parser.add_argument("--retries", type=int, default=3)
+    parser.add_argument(
+        "--out",
+        default="routing",
+        help="file name prefix in results/, e.g. routing_v2 for a second run",
+    )
     args = parser.parse_args()
 
+    global PREDICTIONS
+    PREDICTIONS = RESULTS / f"{args.out}_predictions.csv"
     rows = asyncio.run(run(args.limit, args.delay, args.retries))
     summary = summarize(rows)
-    (RESULTS / "routing_results.json").write_text(json.dumps(summary, indent=2))
-    (RESULTS / "routing_results.md").write_text(to_markdown(summary))
-    plot_confusion(summary, RESULTS / "routing_confusion.png")
+    (RESULTS / f"{args.out}_results.json").write_text(json.dumps(summary, indent=2))
+    (RESULTS / f"{args.out}_results.md").write_text(to_markdown(summary))
+    plot_confusion(summary, RESULTS / f"{args.out}_confusion.png")
     print(to_markdown(summary))
 
 
