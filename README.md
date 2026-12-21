@@ -47,14 +47,15 @@ graph TD
    * Identifies prompt injection keywords (e.g., "ignore instructions", "jailbreak").
    * Performs payload size screening (max 2000 characters).
    * Emits structured JSON audit logs.
+   * The same PII redaction runs on every reply before it goes back to the user.
 2. **Orchestrator Agent**:
    * Evaluates user intent.
    * Delegates specific tasks using `AgentTool` to specialized sub-agents.
    * Uses `escalate_to_human` to pause execution for HITL.
 3. **Specialized Sub-Agents**:
-   * `billing_agent`: Resolves payments, subscription statuses, refunds.
+   * `billing_agent`: Resolves payments, subscription statuses, refunds. A `before_tool_callback` only lets it read billing data for the session's own customer.
    * `technical_agent`: Checks service status and software issues.
-4. **FastMCP Server** (runs over stdio, backed by mock data in `app/mcp_server.py`):
+4. **FastMCP Server** (runs over stdio, backed by mock data in `app/mcp_server.py`). It's started with only `PATH`, `HOME` and `UV_*` variables, so API keys never reach it. Emails in its output are masked (`u***@example.com`).
 
    | Tool | Input | Returns |
    |---|---|---|
@@ -90,7 +91,10 @@ Copy `.env.example` to `.env` in the project root and add your key:
 GOOGLE_API_KEY=YOUR_GEMINI_API_KEY
 GOOGLE_GENAI_USE_VERTEXAI=False
 GEMINI_MODEL=gemini-2.5-flash
+DEMO_CUSTOMER_ID=user123
 ```
+
+There's no login in this demo, so each session is tied to `DEMO_CUSTOMER_ID`. The billing agent can only look up that customer; asking about another ID (e.g. `user456`) is refused and logged.
 
 ---
 
