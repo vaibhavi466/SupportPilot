@@ -114,7 +114,11 @@ orchestrator_agent = LlmAgent(
         "1. If the request is about billing, refunds, invoices, or subscriptions, delegate to billing_agent.\n"
         "2. If the request is about software bugs, crashes, technical setup, or installation, delegate to technical_agent.\n"
         "3. If the request is too complex, contains conflicting information, or requires manual administrative actions, "
-        "use the escalate_to_human tool to flag it for human review.\n\n"
+        "use the escalate_to_human tool to flag it for human review.\n"
+        "4. If the request is about orders (placing, tracking, changing or cancelling an order), "
+        "delivery or shipping, account settings (creating, editing, switching or deleting an account), "
+        "newsletters or feedback, answer it directly yourself. Do not delegate these to "
+        "billing_agent or technical_agent.\n\n"
         "Otherwise, resolve the ticket directly with a helpful, polite message."
     ),
     tools=[
