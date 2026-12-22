@@ -1,5 +1,7 @@
 # SupportPilot
 
+[![CI](https://github.com/vaibhavi466/SupportPilot/actions/workflows/ci.yml/badge.svg)](https://github.com/vaibhavi466/SupportPilot/actions/workflows/ci.yml)
+
 A multi-agent customer support triage system built with the **Google Agent Development Kit (ADK 2.0)** and the **Model Context Protocol (MCP)**. 
 
 The system automatically classifies incoming customer queries, routes them to specialized sub-agents with tool access, runs security scans to redact PII and detect prompt injections, and supports Human-in-the-Loop (HITL) manual resolution for complex tickets.
