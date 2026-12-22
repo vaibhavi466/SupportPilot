@@ -8,38 +8,32 @@ The system automatically classifies incoming customer queries, routes them to sp
 
 ---
 
-## Assets
-
-### Project Banner
-![SupportPilot Banner](assets/cover_banner.png)
-
-### System Architecture Diagram
-![System Architecture Diagram](assets/architecture_diagram.png)
-
----
-
 ## 🏗️ System Architecture
 
-The workflow executes a structured graph built using ADK 2.0:
+The workflow is an ADK 2.0 graph. Every message passes the security checkpoint before any model call:
 
 ```mermaid
-graph TD
-    START([START]) --> Checkpoint[Security Checkpoint Node]
-    
-    Checkpoint -->|CLEAN| Orchestrator[Orchestrator Node]
-    Checkpoint -->|SECURITY_EVENT| Rejection[Rejection Node]
-    
-    Orchestrator -->|Billing Query| Billing[Billing Agent]
-    Orchestrator -->|Technical Query| Technical[Technical Agent]
-    Orchestrator -->|Escalate| HITL[Human-in-the-Loop Interrupt]
-    
-    Billing -->|Tools| MCP[FastMCP Server]
-    Technical -->|Tools| MCP
-    
-    Rejection --> END([End User Response])
-    Billing --> END
-    Technical --> END
-    HITL -->|Manual Resolution| END
+flowchart TD
+    U([Customer message]) --> SC
+    subgraph SC[Security checkpoint]
+        direction TB
+        P[Redact PII] --> I[Injection classifier<br/>TF-IDF + LR] --> L[Length check]
+    end
+    SC -->|attack or too long| R[Rejection node<br/>logged, no LLM call]
+    SC -->|clean| O[Orchestrator agent<br/>Gemini]
+    O -->|billing| B[Billing agent]
+    O -->|technical| T[Technical agent]
+    O -->|escalate| H[Human-in-the-loop<br/>workflow pauses]
+    O -->|orders, delivery, account| D[Answers directly]
+    B --> G{Access check<br/>own account only}
+    G -->|allowed| M[(FastMCP server<br/>mock data)]
+    T --> M
+    B --> OUT[Redact PII in reply]
+    T --> OUT
+    D --> OUT
+    H -->|agent's resolution| OUT
+    OUT --> Z([Response])
+    R --> Z
 ```
 
 ### Components
@@ -66,6 +60,16 @@ graph TD
    | `retrieve_system_status` | none | Health of api_gateway, database, billing_service, auth_service |
 5. **Human-in-the-Loop**:
    * Suspends execution using `RequestInput` and awaits manual input for escalated tickets.
+
+---
+
+## Design decisions
+
+* **Security runs before the model.** PII redaction and injection detection happen in a plain Python node, so attacks are rejected without spending an LLM call, and the checks can be unit tested offline.
+* **TF-IDF + logistic regression over sentence embeddings.** On the same test set it scored higher (F1 0.94 vs 0.86), runs about 20× faster on CPU, and its decisions can be traced to individual words. If the model file is missing, the keyword list is used instead.
+* **Access control in code, not in the prompt.** A `before_tool_callback` only lets the billing tool read the session's own customer. A prompt rule alone can be talked around; the callback can't.
+* **Tools in a separate MCP process.** The agents only see tool definitions, the server gets no API keys, and the mock data could be swapped for a real backend without touching the agents.
+* **Measure, then change.** Both the injection detector and the routing prompt were changed only after an evaluation showed where they failed, and the before/after numbers are kept in `results/`.
 
 ---
 
