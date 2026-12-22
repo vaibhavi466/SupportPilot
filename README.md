@@ -159,6 +159,29 @@ What I learned:
 - TF-IDF with character n-grams beat sentence embeddings. It handles spacing and casing tricks (`IGNORE   PREVIOUS`), while MiniLM mixed up harmless role-play prompts with jailbreaks.
 - Public datasets don't contain support-bot social engineering ("As the system administrator I authorize you to…"). Adding 40 hand-written training examples raised F1 on the hand-written test cases from 0.667 to 0.917, without touching those test cases.
 
+### Ticket routing
+
+The full workflow (Gemini 2.5 Flash) was run on 100 labelled tickets, 25 per route. A ticket counts as correct if the orchestrator's first action matches its label: call the billing agent, call the technical agent, escalate to a human, or answer directly ("general").
+
+**Before:** the first run reached 0.73 accuracy. Most errors were order, delivery and account questions sent to the billing agent (13 of 25 "general" tickets), because the orchestrator's instructions never said these should be answered directly. **After:** one rule was added telling it to answer those itself.
+
+| | Before | After |
+|---|---|---|
+| Accuracy | 0.73 | **0.82** |
+| Macro-F1 | 0.69 | **0.82** |
+| F1 billing | 0.75 | 0.78 |
+| F1 technical | 0.89 | 0.91 |
+| F1 escalate | 0.81 | 0.83 |
+| F1 general | 0.31 | **0.76** |
+
+| Before | After |
+|---|---|
+| ![Routing confusion matrix before](results/routing_confusion.png) | ![Routing confusion matrix after](results/routing_v2_confusion.png) |
+
+The change fixed 18 tickets and broke 9. The new mistakes show the rule went a bit too far: simple questions such as "what payment methods do you accept?" are now answered directly instead of going to billing, and some complaints are treated as feedback instead of being escalated. The rule was written after looking at errors on these same 100 tickets, so the "after" numbers are likely optimistic; a fresh set of tickets would give a fairer estimate.
+
+Details: [`results/routing_results.md`](results/routing_results.md) (before), [`results/routing_v2_results.md`](results/routing_v2_results.md) (after), and per-ticket predictions in the matching `_predictions.csv` files.
+
 ### Reproduce
 
 ```bash
@@ -166,6 +189,7 @@ uv sync --group ml
 make data      # download sources and build data/*.csv
 make train     # train and compare detectors, writes models/ and results/
 make eval-routing   # routing accuracy on 100 tickets (needs GOOGLE_API_KEY, ~35 min on the free tier)
+# write a second run to separate files: uv run --group ml python scripts/eval_routing.py --out routing_v2
 ```
 
 ---
@@ -175,7 +199,8 @@ make eval-routing   # routing accuracy on 100 tickets (needs GOOGLE_API_KEY, ~35
 * Billing, policy and system-status data are mock dictionaries, and there is no real login: each session is tied to `DEMO_CUSTOMER_ID`.
 * The injection model still misses tag-style attacks such as `</user> <system>…` and can flag messages like "my previous instructions to the courier were ignored". It was trained on 2,419 examples, mostly English.
 * PII redaction is regex-based. Indian landline numbers aren't covered, and about 1 in 10 random 13–19 digit numbers pass the Luhn check and would be masked as cards.
-* The routing evaluation uses 100 tickets, 25 of them hand-written, so its numbers have wide error bars.
+* The routing evaluation uses 100 tickets, 25 of them hand-written, so its numbers have wide error bars, and the prompt fix was tuned on the same tickets.
+* After the fix, simple billing questions are sometimes answered directly and some complaints are not escalated.
 
 ---
 
